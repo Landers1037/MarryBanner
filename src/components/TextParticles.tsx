@@ -1,0 +1,188 @@
+"use client";
+
+import React, { useEffect, useRef } from 'react';
+
+class Particle {
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  size: number;
+  baseX: number;
+  baseY: number;
+  density: number;
+  color: string;
+  vx: number;
+  vy: number;
+
+  constructor(targetX: number, targetY: number, canvasWidth: number, canvasHeight: number) {
+    this.targetX = targetX;
+    this.targetY = targetY;
+    this.baseX = targetX;
+    this.baseY = targetY;
+    
+    // 初始位置随机打散，产生聚集效果
+    this.x = Math.random() * canvasWidth;
+    this.y = Math.random() * canvasHeight;
+    
+    this.size = Math.random() * 2 + 1; // 粒子大小
+    this.density = (Math.random() * 30) + 1;
+    this.color = 'rgba(255, 105, 180, 0.8)'; // 热粉色
+    this.vx = 0;
+    this.vy = 0;
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  update(mouse: { x: number; y: number; radius: number }) {
+    // 鼠标排斥逻辑
+    let dx = mouse.x - this.x;
+    let dy = mouse.y - this.y;
+    let distance = Math.sqrt(dx * dx + dy * dy);
+    let forceDirectionX = dx / distance;
+    let forceDirectionY = dy / distance;
+    let maxDistance = mouse.radius;
+    let force = (maxDistance - distance) / maxDistance;
+    let directionX = forceDirectionX * force * this.density;
+    let directionY = forceDirectionY * force * this.density;
+
+    if (distance < mouse.radius) {
+      this.vx -= directionX;
+      this.vy -= directionY;
+    } else {
+      // 弹回目标位置
+      if (this.x !== this.baseX) {
+        let dxBase = this.x - this.baseX;
+        this.vx -= dxBase / 10;
+      }
+      if (this.y !== this.baseY) {
+        let dyBase = this.y - this.baseY;
+        this.vy -= dyBase / 10;
+      }
+    }
+
+    // 添加摩擦力
+    this.vx *= 0.85;
+    this.vy *= 0.85;
+
+    this.x += this.vx;
+    this.y += this.vy;
+  }
+}
+
+export default function TextParticles() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    let particleArray: Particle[] = [];
+    let animationFrameId: number;
+
+    const mouse = {
+      x: -1000,
+      y: -1000,
+      radius: 100
+    };
+
+    const handleMouseMove = (event: MouseEvent) => {
+      mouse.x = event.x;
+      mouse.y = event.y;
+    };
+    
+    const handleTouchMove = (event: TouchEvent) => {
+      mouse.x = event.touches[0].clientX;
+      mouse.y = event.touches[0].clientY;
+    };
+
+    const handleMouseLeave = () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('touchmove', handleTouchMove);
+    window.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('touchend', handleMouseLeave);
+
+    const init = () => {
+      particleArray = [];
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      // 在离屏或直接在画布上绘制文字获取像素数据
+      ctx.fillStyle = 'white';
+      
+      // 根据屏幕大小调整字体
+      const fontSize = Math.min(canvas.width / 5, 150);
+      ctx.font = `bold ${fontSize}px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      const text = "Marry ME";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const textCoordinates = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 扫描像素数据，生成粒子
+      // 步长决定粒子密度，步长越小越密
+      const step = 4;
+      for (let y = 0; y < textCoordinates.height; y += step) {
+        for (let x = 0; x < textCoordinates.width; x += step) {
+          const index = (y * textCoordinates.width + x) * 4;
+          const alpha = textCoordinates.data[index + 3];
+          if (alpha > 128) {
+            particleArray.push(new Particle(x, y, canvas.width, canvas.height));
+          }
+        }
+      }
+    };
+
+    init();
+
+    window.addEventListener('resize', init);
+
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      for (let i = 0; i < particleArray.length; i++) {
+        particleArray[i].update(mouse);
+        particleArray[i].draw(ctx);
+      }
+      
+      // 可以选加连线效果，但对于密集的文字粒子可能会卡顿且影响效果，这里省略
+
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animate();
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('touchend', handleMouseLeave);
+      window.removeEventListener('resize', init);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed top-0 left-0 w-full h-full z-10"
+      style={{ touchAction: 'none' }}
+    />
+  );
+}
