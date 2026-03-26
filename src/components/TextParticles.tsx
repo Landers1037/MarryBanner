@@ -42,15 +42,15 @@ class Particle {
 
   update(mouse: { x: number; y: number; radius: number }) {
     // 鼠标排斥逻辑
-    let dx = mouse.x - this.x;
-    let dy = mouse.y - this.y;
-    let distance = Math.sqrt(dx * dx + dy * dy);
-    let forceDirectionX = dx / distance;
-    let forceDirectionY = dy / distance;
-    let maxDistance = mouse.radius;
-    let force = (maxDistance - distance) / maxDistance;
-    let directionX = forceDirectionX * force * this.density;
-    let directionY = forceDirectionY * force * this.density;
+    const dx = mouse.x - this.x;
+    const dy = mouse.y - this.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const forceDirectionX = dx / distance;
+    const forceDirectionY = dy / distance;
+    const maxDistance = mouse.radius;
+    const force = (maxDistance - distance) / maxDistance;
+    const directionX = forceDirectionX * force * this.density;
+    const directionY = forceDirectionY * force * this.density;
 
     if (distance < mouse.radius) {
       this.vx -= directionX;
@@ -58,11 +58,11 @@ class Particle {
     } else {
       // 弹回目标位置
       if (this.x !== this.baseX) {
-        let dxBase = this.x - this.baseX;
+        const dxBase = this.x - this.baseX;
         this.vx -= dxBase / 10;
       }
       if (this.y !== this.baseY) {
-        let dyBase = this.y - this.baseY;
+        const dyBase = this.y - this.baseY;
         this.vy -= dyBase / 10;
       }
     }
@@ -92,7 +92,7 @@ export default function TextParticles() {
     const mouse = {
       x: -1000,
       y: -1000,
-      radius: 100
+      radius: 50
     };
 
     const handleMouseMove = (event: MouseEvent) => {
@@ -115,6 +115,8 @@ export default function TextParticles() {
     window.addEventListener('mouseleave', handleMouseLeave);
     window.addEventListener('touchend', handleMouseLeave);
 
+    let isInitialized = false;
+
     const init = () => {
       particleArray = [];
       canvas.width = window.innerWidth;
@@ -123,9 +125,9 @@ export default function TextParticles() {
       // 在离屏或直接在画布上绘制文字获取像素数据
       ctx.fillStyle = 'white';
       
-      // 根据屏幕大小调整字体
-      const fontSize = Math.min(canvas.width / 5, 150);
-      ctx.font = `bold ${fontSize}px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif`;
+      // 根据屏幕大小调整字体，调大20% (之前是 /4，现在是 /3.33)
+      const fontSize = Math.min(canvas.width / 3.25, 216);
+      ctx.font = `normal ${fontSize}px "Dancing Script", cursive`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       
@@ -147,11 +149,30 @@ export default function TextParticles() {
           }
         }
       }
+      isInitialized = true;
     };
 
-    init();
+    // 强制先加载字体再初始化
+    const loadFontAndInit = async () => {
+      try {
+        const font = new FontFace('Dancing Script', 'url(/DancingScript-Regular.ttf)');
+        await font.load();
+        document.fonts.add(font);
+        init();
+      } catch (error) {
+        console.error('Font loading failed:', error);
+        // 如果字体加载失败，退回到默认字体初始化
+        init();
+      }
+    };
 
-    window.addEventListener('resize', init);
+    loadFontAndInit();
+
+    window.addEventListener('resize', () => {
+      if (isInitialized) {
+        init();
+      }
+    });
 
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
