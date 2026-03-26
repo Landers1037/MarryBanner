@@ -2,6 +2,17 @@
 
 import React, { useEffect, useRef } from 'react';
 
+// 粉色系和玫瑰色系颜色数组
+const PARTICLE_COLORS = [
+  'rgba(255, 105, 180, 0.8)', // HotPink
+  'rgba(255, 20, 147, 0.8)',  // DeepPink
+  'rgba(219, 112, 147, 0.8)', // PaleVioletRed
+  'rgba(255, 192, 203, 0.8)', // Pink
+  'rgba(255, 182, 193, 0.8)', // LightPink
+  'rgba(220, 20, 60, 0.8)',   // Crimson (玫瑰红)
+  'rgba(199, 21, 133, 0.8)'   // MediumVioletRed
+];
+
 class Particle {
   x: number;
   y: number;
@@ -25,9 +36,10 @@ class Particle {
     this.x = Math.random() * canvasWidth;
     this.y = Math.random() * canvasHeight;
     
-    this.size = Math.random() * 2 + 1; // 粒子大小
+    this.size = (Math.random() * 2 + 1) * 2; // 粒子大小增大一倍
     this.density = (Math.random() * 30) + 1;
-    this.color = 'rgba(255, 105, 180, 0.8)'; // 热粉色
+    // 从颜色数组中随机选择颜色
+    this.color = PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)];
     this.vx = 0;
     this.vy = 0;
   }
@@ -139,7 +151,7 @@ export default function TextParticles() {
 
       // 扫描像素数据，生成粒子
       // 步长决定粒子密度，步长越小越密
-      const step = 4;
+      const step = 6;
       for (let y = 0; y < textCoordinates.height; y += step) {
         for (let x = 0; x < textCoordinates.width; x += step) {
           const index = (y * textCoordinates.width + x) * 4;
