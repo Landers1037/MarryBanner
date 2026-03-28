@@ -128,6 +128,7 @@ export default function TextParticles() {
     window.addEventListener('touchend', handleMouseLeave);
 
     let isInitialized = false;
+    let startTime = 0;
 
     const init = () => {
       particleArray = [];
@@ -162,6 +163,7 @@ export default function TextParticles() {
         }
       }
       isInitialized = true;
+      startTime = Date.now();
     };
 
     // 强制先加载字体再初始化
@@ -194,7 +196,51 @@ export default function TextParticles() {
         particleArray[i].draw(ctx);
       }
       
-      // 可以选加连线效果，但对于密集的文字粒子可能会卡顿且影响效果，这里省略
+      // 在渲染完主文本动画后，延迟2s以笔画书写方式绘制人名 DeltaV
+      if (startTime > 0) {
+        const elapsed = Date.now() - startTime;
+        if (elapsed > 2000) {
+          const mainFontSize = Math.min(canvas.width / 3.25, 216);
+          const nameFontSize = Math.min(canvas.width / 5, 120);
+          const yPos = canvas.height / 2 + mainFontSize / 2 + nameFontSize / 2 + 20;
+
+          ctx.save();
+          ctx.font = `normal ${nameFontSize}px "Dancing Script", cursive`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const drawElapsed = elapsed - 2000;
+          const drawDuration = 3000; // 3秒完成描边
+          const progress = Math.min(drawElapsed / drawDuration, 1);
+
+          // 使用虚线偏移实现笔画书写效果
+          const maxDash = 4000;
+          const dashOffset = maxDash * (1 - progress);
+
+          ctx.setLineDash([maxDash, maxDash]);
+          ctx.lineDashOffset = dashOffset;
+          ctx.strokeStyle = 'rgba(255, 105, 180, 0.9)'; // 热粉色
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          ctx.shadowColor = 'rgba(255, 20, 147, 0.6)';
+          ctx.shadowBlur = 10;
+
+          ctx.strokeText("DeltaV", canvas.width / 2, yPos);
+
+          // 描边完成后，渐渐填充颜色
+          if (progress === 1) {
+            const fillAlpha = Math.min((drawElapsed - drawDuration) / 1000, 1); // 1秒淡入
+            if (fillAlpha > 0) {
+              ctx.fillStyle = `rgba(255, 105, 180, ${fillAlpha})`;
+              ctx.fillText("DeltaV", canvas.width / 2, yPos);
+            }
+          }
+
+          ctx.restore();
+        }
+      }
 
       animationFrameId = requestAnimationFrame(animate);
     };
