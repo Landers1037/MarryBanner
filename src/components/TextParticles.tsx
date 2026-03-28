@@ -138,8 +138,8 @@ export default function TextParticles() {
       // 在离屏或直接在画布上绘制文字获取像素数据
       ctx.fillStyle = 'white';
       
-      // 根据屏幕大小调整字体，调大20% (之前是 /4，现在是 /3.33)
-      const fontSize = Math.min(canvas.width / 3.25, 216);
+      // 根据屏幕大小调整字体，再调大20%
+      const fontSize = Math.min(canvas.width / 2.5, 260);
       ctx.font = `normal ${fontSize}px "Dancing Script", cursive`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -227,14 +227,14 @@ export default function TextParticles() {
           ctx.shadowColor = 'rgba(255, 20, 147, 0.6)';
           ctx.shadowBlur = 10;
 
-          ctx.strokeText("DeltaV", canvas.width / 2, yPos);
+          ctx.strokeText("DeltaV.LXW", canvas.width / 2, yPos);
 
           // 描边完成后，渐渐填充颜色
           if (progress === 1) {
             const fillAlpha = Math.min((drawElapsed - drawDuration) / 1000, 1); // 1秒淡入
             if (fillAlpha > 0) {
               ctx.fillStyle = `rgba(255, 105, 180, ${fillAlpha})`;
-              ctx.fillText("DeltaV", canvas.width / 2, yPos);
+              ctx.fillText("DeltaV.LXW", canvas.width / 2, yPos);
             }
           }
 
